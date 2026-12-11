@@ -12,6 +12,7 @@ import { OcrWorker } from "../vision/link-main";
 import type { ShortcutAction } from "../../../ipc/types";
 import type { Logger } from "../RemoteLogger";
 import type { OverlayWindow } from "../windowing/OverlayWindow";
+import { layerHost } from "../windowing/LayerHost";
 import type { GameWindow } from "../windowing/GameWindow";
 import type { GameConfig } from "../host-files/GameConfig";
 import type { ServerEvents } from "../server";
@@ -203,7 +204,9 @@ export class Shortcuts {
           } else if (entry.action.type === "copy-item") {
             const { action } = entry;
 
-            const pressPosition = screen.getCursorScreenPoint();
+            const pressPosition =
+              layerHost?.screenToOverlay(screen.getCursorScreenPoint()) ??
+              screen.getCursorScreenPoint();
 
             this.clipboard
               .readItemText()
