@@ -7,6 +7,7 @@ import {
 import type { ServerEvents } from "../server";
 import type { Logger } from "../RemoteLogger";
 import type { GameWindow } from "./GameWindow";
+import { layerHost } from "./LayerHost";
 
 export class OverlayWindow {
   public isInteractable = false;
@@ -33,7 +34,7 @@ export class OverlayWindow {
       this.wasUsedRecently = e.isOverlay;
     });
 
-    if (process.argv.includes("--no-overlay")) return;
+    if (process.argv.includes("--no-overlay") || layerHost) return;
 
     this.server.onEventAnyClient("OVERLAY->MAIN::render-state", (e) => {
       this.shouldShowOverlay = e.shouldShow;
@@ -77,6 +78,10 @@ export class OverlayWindow {
   loadAppPage(port: number) {
     const url =
       process.env.VITE_DEV_SERVER_URL || `http://localhost:${port}/index.html`;
+    if (layerHost) {
+      layerHost.start(url, this, this.poeWindow);
+      return;
+    }
 
     if (!this.window) {
       shell.openExternal(url);
@@ -97,7 +102,7 @@ export class OverlayWindow {
 
       this.onOverlayActive();
 
-      OverlayController.activateOverlay();
+      layerHost ? layerHost.sync() : OverlayController.activateOverlay();
       this.poeWindow.isActive = false;
     }
   };
@@ -105,7 +110,7 @@ export class OverlayWindow {
   assertGameActive = () => {
     if (this.isInteractable) {
       this.isInteractable = false;
-      OverlayController.focusTarget();
+      layerHost ? layerHost.sync() : OverlayController.focusTarget();
       this.poeWindow.isActive = true;
 
       this.onGameActive();
@@ -127,6 +132,7 @@ export class OverlayWindow {
     hideOverlayOnBlur: boolean,
   ) {
     this.overlayKey = overlayKey;
+    layerHost?.setOverlayKey(overlayKey);
     this.poeWindow.attach(this.window, windowTitle);
     this.hideOverlayOnBlur = hideOverlayOnBlur;
   }
