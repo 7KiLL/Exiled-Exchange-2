@@ -2,6 +2,7 @@ import { Rectangle, Point, screen } from "electron";
 import { uIOhook, UiohookMouseEvent } from "uiohook-napi";
 import type { OverlayWindow } from "./OverlayWindow";
 import type { ServerEvents } from "../server";
+import { layerHost } from "./LayerHost";
 
 export class WidgetAreaTracker {
   private holdKey!: string;
@@ -20,6 +21,15 @@ export class WidgetAreaTracker {
         this.from = screen.dipToScreenPoint(opts.from);
         // NOTE: bug in electron accepting only integers
         this.area = screen.dipToScreenRect(null, roundRect(opts.area));
+      } else if (layerHost) {
+        const from = layerHost.overlayToScreen({
+          ...opts.from,
+          width: opts.closeThreshold,
+          height: 0,
+        });
+        this.closeThreshold = from.width;
+        this.from = from;
+        this.area = layerHost.overlayToScreen(opts.area);
       } else if (process.platform === "linux") {
         this.closeThreshold = opts.closeThreshold * opts.dpr;
 
